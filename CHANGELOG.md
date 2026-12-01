@@ -1,11 +1,11 @@
 # Changelog
 
-## [6.1.2](https://github.com/roadrunner-server/jobs/compare/v6.1.1...v6.1.2) (2026-12-01)
+## 6.1.2 (2026-12-01)
 
+### 🎯 Core
 
-### Bug Fixes
-
-* **status:** treat active workers as ready ([#170](https://github.com/roadrunner-server/jobs/issues/170)) ([db729e5](https://github.com/roadrunner-server/jobs/commit/db729e5cf5423131f0b74330a176b8f908156914))
+- 🐛 **Worker readiness**: Treat active workers as ready in `Ready()` checks and guard against a nil pool. See [PR #170](https://github.com/roadrunner-server/jobs/pull/170) and [roadrunner#2403](https://github.com/roadrunner-server/roadrunner/issues/2403).
+- 📦 **Dependencies**: Update `goridge/v4` to `v4.0.1` and `pool/v2` to `v2.0.1`.
 
 ## [6.1.1](https://github.com/roadrunner-server/jobs/compare/v6.1.0...v6.1.1) (2026-11-27)
 
