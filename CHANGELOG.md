@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.1.2](https://github.com/roadrunner-server/jobs/compare/v6.1.1...v6.1.2) (2026-12-01)
+
+
+### Bug Fixes
+
+* **status:** treat active workers as ready ([#170](https://github.com/roadrunner-server/jobs/issues/170)) ([db729e5](https://github.com/roadrunner-server/jobs/commit/db729e5cf5423131f0b74330a176b8f908156914))
+
 ## [6.1.1](https://github.com/roadrunner-server/jobs/compare/v6.1.0...v6.1.1) (2026-11-27)
 
 ### 🐛 Bug Fixes
