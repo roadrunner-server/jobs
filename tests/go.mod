@@ -12,7 +12,7 @@ require (
 	github.com/roadrunner-server/beanstalk/v6 v6.0.0
 	github.com/roadrunner-server/config/v6 v6.0.1
 	github.com/roadrunner-server/endure/v2 v2.7.2
-	github.com/roadrunner-server/goridge/v4 v4.0.0
+	github.com/roadrunner-server/goridge/v4 v4.0.1
 	github.com/roadrunner-server/informer/v6 v6.0.0
 	github.com/roadrunner-server/jobs/v6 v6.1.1
 	github.com/roadrunner-server/kafka/v6 v6.1.0
@@ -20,9 +20,9 @@ require (
 	github.com/roadrunner-server/memory/v6 v6.0.0
 	github.com/roadrunner-server/metrics/v6 v6.1.0
 	github.com/roadrunner-server/nats/v6 v6.0.0
-	github.com/roadrunner-server/pool/v2 v2.0.0
+	github.com/roadrunner-server/pool/v2 v2.0.1
 	github.com/roadrunner-server/resetter/v6 v6.0.0
-	github.com/roadrunner-server/rpc/v6 v6.0.0
+	github.com/roadrunner-server/rpc/v6 v6.0.1
 	github.com/roadrunner-server/server/v6 v6.0.0
 	github.com/roadrunner-server/sqs/v6 v6.0.0
 	github.com/stretchr/testify v1.12.1
