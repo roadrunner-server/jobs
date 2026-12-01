@@ -407,9 +407,7 @@ func TestRPCDeclareConcurrent(t *testing.T) {
 				errs := make([]error, tc.callers)
 				var wg sync.WaitGroup
 				for idx := range tc.callers {
-					wg.Add(1)
-					go func() {
-						defer wg.Done()
+					wg.Go(func() {
 						req := &jobsProto.DeclareRequest{
 							Pipeline: map[string]string{
 								"driver": "memory",
@@ -417,7 +415,7 @@ func TestRPCDeclareConcurrent(t *testing.T) {
 							},
 						}
 						errs[idx] = r.Declare(req, &jobsProto.Empty{})
-					}()
+					})
 				}
 
 				synctest.Wait()
