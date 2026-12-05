@@ -1,11 +1,13 @@
 package jobs
 
 import (
+	"errors"
 	"log/slog"
 	"net/http"
 	"os/exec"
 	"testing"
 
+	"github.com/roadrunner-server/api-plugins/v6/status"
 	"github.com/roadrunner-server/pool/v2/fsm"
 	"github.com/roadrunner-server/pool/v2/worker"
 	"github.com/stretchr/testify/assert"
@@ -112,6 +114,97 @@ func TestPluginStatusAndReady(t *testing.T) {
 			rd, err := p.Ready()
 			require.NoError(t, err)
 			assert.Equal(t, tt.readyCode, rd.Code)
+		})
+	}
+}
+
+type fakeStatusDriver struct {
+	*fakeDriver
+	st  *status.Status
+	err error
+}
+
+func (d *fakeStatusDriver) Status() (*status.Status, error) {
+	return d.st, d.err
+}
+
+func TestPluginStatusChecksDrivers(t *testing.T) {
+	tests := []struct {
+		name      string
+		workerSt  int64
+		consumers map[string]any
+		wantCode  int
+		wantErr   string
+	}{
+		{
+			name:     "driver without status checker stays healthy",
+			workerSt: fsm.StateReady,
+			consumers: map[string]any{
+				"p1": &fakeDriver{},
+			},
+			wantCode: http.StatusOK,
+		},
+		{
+			name:     "healthy status driver returns 200",
+			workerSt: fsm.StateReady,
+			consumers: map[string]any{
+				"p1": &fakeStatusDriver{fakeDriver: &fakeDriver{}, st: &status.Status{Code: http.StatusOK}},
+			},
+			wantCode: http.StatusOK,
+		},
+		{
+			name:     "stalled status driver returns 503 with error",
+			workerSt: fsm.StateReady,
+			consumers: map[string]any{
+				"ok":      &fakeStatusDriver{fakeDriver: &fakeDriver{}, st: &status.Status{Code: http.StatusOK}},
+				"stalled": &fakeStatusDriver{fakeDriver: &fakeDriver{}, st: &status.Status{Code: http.StatusServiceUnavailable}, err: errors.New(`kafka pipeline "stalled" consumer poll stalled`)},
+			},
+			wantCode: http.StatusServiceUnavailable,
+			wantErr:  `kafka pipeline "stalled" consumer poll stalled`,
+		},
+		{
+			name:     "status driver with 503 and nil error returns 503",
+			workerSt: fsm.StateWorking,
+			consumers: map[string]any{
+				"broken": &fakeStatusDriver{fakeDriver: &fakeDriver{}, st: &status.Status{Code: http.StatusServiceUnavailable}},
+			},
+			wantCode: http.StatusServiceUnavailable,
+			wantErr:  "jobs driver is unavailable",
+		},
+		{
+			name:     "inactive worker fails even when status driver is healthy",
+			workerSt: fsm.StateInactive,
+			consumers: map[string]any{
+				"ok": &fakeStatusDriver{fakeDriver: &fakeDriver{}, st: &status.Status{Code: http.StatusOK}},
+			},
+			wantCode: http.StatusServiceUnavailable,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			p := &Plugin{
+				workersPool: &fakePool{workers: []*worker.Process{newWorkerInState(t, tt.workerSt)}},
+			}
+			for name, drv := range tt.consumers {
+				p.consumers.Store(name, drv)
+			}
+
+			st, err := p.Status()
+			assert.Equal(t, tt.wantCode, st.Code)
+			if tt.wantErr != "" {
+				require.ErrorContains(t, err, tt.wantErr)
+			} else {
+				require.NoError(t, err)
+			}
+
+			rd, err := p.Ready()
+			assert.Equal(t, tt.wantCode, rd.Code)
+			if tt.wantErr != "" {
+				require.ErrorContains(t, err, tt.wantErr)
+			} else {
+				require.NoError(t, err)
+			}
 		})
 	}
 }
