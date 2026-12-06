@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.2.0](https://github.com/roadrunner-server/jobs/compare/v6.1.2...v6.2.0) (2026-12-06)
+
+
+### Features
+
+* **status:** check optional driver health in jobs status ([#172](https://github.com/roadrunner-server/jobs/issues/172)) ([e7d0a76](https://github.com/roadrunner-server/jobs/commit/e7d0a76af6583fecf04c11271863d22de80c174f))
+
 ## 6.1.2 (2026-12-01)
 
 ### 🎯 Core
