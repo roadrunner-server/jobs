@@ -61,13 +61,13 @@ func TestPluginStatusAndReady(t *testing.T) {
 			readyCode:  http.StatusOK,
 		},
 		{
-			// An active working worker satisfies both status and readiness.
+			// A busy worker is active but not ready.
 			name: "working worker",
 			plugin: func(t *testing.T) *Plugin {
 				return &Plugin{workersPool: &fakePool{workers: []*worker.Process{newWorkerInState(t, fsm.StateWorking)}}}
 			},
 			statusCode: http.StatusOK,
-			readyCode:  http.StatusOK,
+			readyCode:  http.StatusServiceUnavailable,
 		},
 		{
 			name: "named pools are walked as one",
@@ -89,7 +89,7 @@ func TestPluginStatusAndReady(t *testing.T) {
 				}}
 			},
 			statusCode: http.StatusOK,
-			readyCode:  http.StatusOK,
+			readyCode:  http.StatusServiceUnavailable,
 		},
 		{
 			name: "named pools with nil entry",
@@ -130,11 +130,13 @@ func (d *fakeStatusDriver) Status() (*status.Status, error) {
 
 func TestPluginStatusChecksDrivers(t *testing.T) {
 	tests := []struct {
-		name      string
-		workerSt  int64
-		consumers map[string]any
-		wantCode  int
-		wantErr   string
+		name           string
+		workerSt       int64
+		consumers      map[string]any
+		wantStatusCode int
+		wantStatusErr  string
+		wantReadyCode  int
+		wantReadyErr   string
 	}{
 		{
 			name:     "driver without status checker stays healthy",
@@ -142,7 +144,8 @@ func TestPluginStatusChecksDrivers(t *testing.T) {
 			consumers: map[string]any{
 				"p1": &fakeDriver{},
 			},
-			wantCode: http.StatusOK,
+			wantStatusCode: http.StatusOK,
+			wantReadyCode:  http.StatusOK,
 		},
 		{
 			name:     "healthy status driver returns 200",
@@ -150,7 +153,8 @@ func TestPluginStatusChecksDrivers(t *testing.T) {
 			consumers: map[string]any{
 				"p1": &fakeStatusDriver{fakeDriver: &fakeDriver{}, st: &status.Status{Code: http.StatusOK}},
 			},
-			wantCode: http.StatusOK,
+			wantStatusCode: http.StatusOK,
+			wantReadyCode:  http.StatusOK,
 		},
 		{
 			name:     "stalled status driver returns 503 with error",
@@ -159,17 +163,40 @@ func TestPluginStatusChecksDrivers(t *testing.T) {
 				"ok":      &fakeStatusDriver{fakeDriver: &fakeDriver{}, st: &status.Status{Code: http.StatusOK}},
 				"stalled": &fakeStatusDriver{fakeDriver: &fakeDriver{}, st: &status.Status{Code: http.StatusServiceUnavailable}, err: errors.New(`kafka pipeline "stalled" consumer poll stalled`)},
 			},
-			wantCode: http.StatusServiceUnavailable,
-			wantErr:  `kafka pipeline "stalled" consumer poll stalled`,
+			wantStatusCode: http.StatusServiceUnavailable,
+			wantStatusErr:  `kafka pipeline "stalled" consumer poll stalled`,
+			wantReadyCode:  http.StatusServiceUnavailable,
+			wantReadyErr:   `kafka pipeline "stalled" consumer poll stalled`,
 		},
 		{
 			name:     "status driver with 503 and nil error returns 503",
+			workerSt: fsm.StateReady,
+			consumers: map[string]any{
+				"broken": &fakeStatusDriver{fakeDriver: &fakeDriver{}, st: &status.Status{Code: http.StatusServiceUnavailable}},
+			},
+			wantStatusCode: http.StatusServiceUnavailable,
+			wantStatusErr:  "jobs driver is unavailable",
+			wantReadyCode:  http.StatusServiceUnavailable,
+			wantReadyErr:   "jobs driver is unavailable",
+		},
+		{
+			name:     "working worker with healthy status driver is healthy but not ready",
+			workerSt: fsm.StateWorking,
+			consumers: map[string]any{
+				"ok": &fakeStatusDriver{fakeDriver: &fakeDriver{}, st: &status.Status{Code: http.StatusOK}},
+			},
+			wantStatusCode: http.StatusOK,
+			wantReadyCode:  http.StatusServiceUnavailable,
+		},
+		{
+			name:     "working worker with unavailable status driver fails status with driver error",
 			workerSt: fsm.StateWorking,
 			consumers: map[string]any{
 				"broken": &fakeStatusDriver{fakeDriver: &fakeDriver{}, st: &status.Status{Code: http.StatusServiceUnavailable}},
 			},
-			wantCode: http.StatusServiceUnavailable,
-			wantErr:  "jobs driver is unavailable",
+			wantStatusCode: http.StatusServiceUnavailable,
+			wantStatusErr:  "jobs driver is unavailable",
+			wantReadyCode:  http.StatusServiceUnavailable,
 		},
 		{
 			name:     "inactive worker fails even when status driver is healthy",
@@ -177,7 +204,8 @@ func TestPluginStatusChecksDrivers(t *testing.T) {
 			consumers: map[string]any{
 				"ok": &fakeStatusDriver{fakeDriver: &fakeDriver{}, st: &status.Status{Code: http.StatusOK}},
 			},
-			wantCode: http.StatusServiceUnavailable,
+			wantStatusCode: http.StatusServiceUnavailable,
+			wantReadyCode:  http.StatusServiceUnavailable,
 		},
 	}
 
@@ -191,17 +219,17 @@ func TestPluginStatusChecksDrivers(t *testing.T) {
 			}
 
 			st, err := p.Status()
-			assert.Equal(t, tt.wantCode, st.Code)
-			if tt.wantErr != "" {
-				require.ErrorContains(t, err, tt.wantErr)
+			assert.Equal(t, tt.wantStatusCode, st.Code)
+			if tt.wantStatusErr != "" {
+				require.ErrorContains(t, err, tt.wantStatusErr)
 			} else {
 				require.NoError(t, err)
 			}
 
 			rd, err := p.Ready()
-			assert.Equal(t, tt.wantCode, rd.Code)
-			if tt.wantErr != "" {
-				require.ErrorContains(t, err, tt.wantErr)
+			assert.Equal(t, tt.wantReadyCode, rd.Code)
+			if tt.wantReadyErr != "" {
+				require.ErrorContains(t, err, tt.wantReadyErr)
 			} else {
 				require.NoError(t, err)
 			}

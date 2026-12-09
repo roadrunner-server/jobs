@@ -3,9 +3,11 @@ package jobs
 import (
 	stderrors "errors"
 	"net/http"
+	"slices"
 
 	"github.com/roadrunner-server/api-plugins/v6/status"
 	"github.com/roadrunner-server/errors"
+	"github.com/roadrunner-server/pool/v2/fsm"
 	"github.com/roadrunner-server/pool/v2/worker"
 )
 
@@ -13,10 +15,22 @@ type driverStatusChecker interface {
 	Status() (*status.Status, error)
 }
 
-// Status returns the health status of the jobs plugin and any drivers that
-// expose a status check.
+// Status returns health status when at least one worker is active and all status-reporting drivers are healthy.
 func (p *Plugin) Status() (*status.Status, error) {
-	if !p.hasActiveWorker() {
+	return p.checkStatus(func(w *worker.Process) bool {
+		return w.State().IsActive()
+	})
+}
+
+// Ready returns readiness status when at least one worker is ready and all status-reporting drivers are healthy.
+func (p *Plugin) Ready() (*status.Status, error) {
+	return p.checkStatus(func(w *worker.Process) bool {
+		return w.State().Compare(fsm.StateReady)
+	})
+}
+
+func (p *Plugin) checkStatus(match func(*worker.Process) bool) (*status.Status, error) {
+	if !p.hasWorker(match) {
 		return &status.Status{
 			Code: http.StatusServiceUnavailable,
 		}, nil
@@ -52,23 +66,11 @@ func (p *Plugin) Status() (*status.Status, error) {
 	}, nil
 }
 
-// Ready returns readiness status of the particular plugin.
-func (p *Plugin) Ready() (*status.Status, error) {
-	return p.Status()
-}
-
-func (p *Plugin) hasActiveWorker() bool {
+func (p *Plugin) hasWorker(match func(*worker.Process) bool) bool {
 	p.mu.RLock()
 	defer p.mu.RUnlock()
 
-	allWorkers := p.allPoolWorkers()
-	for i := range allWorkers {
-		if allWorkers[i].State().IsActive() {
-			return true
-		}
-	}
-
-	return false
+	return slices.ContainsFunc(p.allPoolWorkers(), match)
 }
 
 // allPoolWorkers returns workers from either the single pool or all named pools.
