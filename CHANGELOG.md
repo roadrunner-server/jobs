@@ -1,5 +1,22 @@
 # Changelog
 
+## [6.2.0](https://github.com/roadrunner-server/jobs/compare/v6.1.2...v6.2.0) (2026-12-10)
+
+
+### Features
+
+* **status:** check optional driver health in jobs status ([#172](https://github.com/roadrunner-server/jobs/issues/172)) ([e7d0a76](https://github.com/roadrunner-server/jobs/commit/e7d0a76af6583fecf04c11271863d22de80c174f))
+
+
+### Bug Fixes
+
+* **otel:** propagate trace headers case-insensitively and use noop fallback ([#175](https://github.com/roadrunner-server/jobs/issues/175)) ([5b7c636](https://github.com/roadrunner-server/jobs/commit/5b7c6364a7349258a2df492e76d93dbc5b9fad48))
+
+
+### Reverts
+
+* **status:** require ready worker in Ready check ([#174](https://github.com/roadrunner-server/jobs/issues/174)) ([853cf4e](https://github.com/roadrunner-server/jobs/commit/853cf4e8daf62443edeb3eec8fe4af186ce05ea3))
+
 ## 6.1.2 (2026-12-01)
 
 ### 🎯 Core
