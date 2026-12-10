@@ -3,6 +3,8 @@ package jobs
 import (
 	"context"
 	"log/slog"
+	"maps"
+	"slices"
 	"sync"
 	"testing"
 	"time"
@@ -73,17 +75,19 @@ type fakeDriver struct {
 	resumeErr error
 	stateErr  error
 
-	mu      sync.Mutex
-	pushed  []jobsApi.Message
-	runs    int
-	stops   int
-	paused  []string
-	resumed []string
+	mu       sync.Mutex
+	pushed   []jobsApi.Message
+	pushCtxs []context.Context
+	runs     int
+	stops    int
+	paused   []string
+	resumed  []string
 }
 
-func (f *fakeDriver) Push(_ context.Context, msg jobsApi.Message) error {
+func (f *fakeDriver) Push(ctx context.Context, msg jobsApi.Message) error {
 	f.mu.Lock()
 	f.pushed = append(f.pushed, msg)
+	f.pushCtxs = append(f.pushCtxs, ctx)
 	f.mu.Unlock()
 
 	return f.pushErr
@@ -135,6 +139,13 @@ func (f *fakeDriver) Pushed() []jobsApi.Message {
 	return append([]jobsApi.Message(nil), f.pushed...)
 }
 
+// PushCtxs returns the contexts passed to Push.
+func (f *fakeDriver) PushCtxs() []context.Context {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return slices.Clone(f.pushCtxs)
+}
+
 // Runs returns how many times a pipeline was started on the driver.
 func (f *fakeDriver) Runs() int {
 	f.mu.Lock()
@@ -166,8 +177,11 @@ func (f *fakeDriver) Resumed() []string {
 // fakeJob is a queue message the listener hands to a worker pool. It counts the
 // protocol calls the plugin makes on it.
 type fakeJob struct {
-	id   string
-	body []byte
+	id             string
+	body           []byte
+	headers        map[string][]string
+	contextHeaders map[string][]string
+	done           chan struct{}
 
 	acks  int
 	nacks int
@@ -177,22 +191,38 @@ func (f *fakeJob) ID() string                   { return f.id }
 func (f *fakeJob) GroupID() string              { return "" }
 func (f *fakeJob) Priority() int64              { return 1 }
 func (f *fakeJob) Body() []byte                 { return f.body }
-func (f *fakeJob) Headers() map[string][]string { return nil }
-func (f *fakeJob) Context() ([]byte, error)     { return nil, nil }
+func (f *fakeJob) Headers() map[string][]string { return f.headers }
+func (f *fakeJob) Context() ([]byte, error) {
+	f.contextHeaders = maps.Clone(f.headers)
+	return nil, nil
+}
 
 func (f *fakeJob) Ack() error {
 	f.acks++
+	f.signalDone()
 	return nil
 }
 
 func (f *fakeJob) Nack() error {
 	f.nacks++
+	f.signalDone()
 	return nil
 }
 
 func (f *fakeJob) NackWithOptions(_ bool, _ int) error {
 	f.nacks++
+	f.signalDone()
 	return nil
+}
+
+func (f *fakeJob) signalDone() {
+	if f.done == nil {
+		return
+	}
+	select {
+	case f.done <- struct{}{}:
+	default:
+	}
 }
 
 func (f *fakeJob) Requeue(_ map[string][]string, _ int) error { return nil }

@@ -11,7 +11,6 @@ import (
 	"github.com/roadrunner-server/pool/v2/payload"
 	staticPool "github.com/roadrunner-server/pool/v2/pool/static_pool"
 	"go.opentelemetry.io/otel"
-	"go.opentelemetry.io/otel/propagation"
 	"go.opentelemetry.io/otel/trace"
 )
 
@@ -47,8 +46,12 @@ func (p *Plugin) listener() {
 				case jb := <-p.minCh:
 					start := time.Now().UTC()
 
-					traceCtx := otel.GetTextMapPropagator().Extract(context.Background(), propagation.HeaderCarrier(jb.Headers()))
-					_, span := p.tracer.Tracer(PluginName).Start(traceCtx, "jobs_listener")
+					headers := jb.Headers()
+					traceCtx := otel.GetTextMapPropagator().Extract(context.Background(), headerCarrier(headers))
+					traceCtx, span := p.tracer.Tracer(PluginName).Start(traceCtx, "jobs_listener")
+					if headers != nil && span.IsRecording() {
+						otel.GetTextMapPropagator().Inject(traceCtx, headerCarrier(headers))
+					}
 
 					// parse the context
 					// for each job, the context contains:
@@ -71,7 +74,6 @@ func (p *Plugin) listener() {
 						continue
 					}
 
-					headers := jb.Headers()
 					// check if the job should be executed on the different pool
 					if len(headers) > 0 && len(headers[pool]) > 0 && headers[pool][0] != "" {
 						currPool := p.workersPools[headers[pool][0]]
