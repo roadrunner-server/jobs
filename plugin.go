@@ -14,7 +14,8 @@ import (
 	jprop "go.opentelemetry.io/contrib/propagators/jaeger"
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/propagation"
-	sdktrace "go.opentelemetry.io/otel/sdk/trace"
+	"go.opentelemetry.io/otel/trace"
+	"go.opentelemetry.io/otel/trace/noop"
 	"golang.org/x/sync/semaphore"
 
 	"github.com/roadrunner-server/endure/v2/dep"
@@ -58,7 +59,7 @@ type Plugin struct {
 	jobConstructors map[string]jobsApi.Constructor
 	consumers       sync.Map // map[string]jobs.Consumer
 
-	tracer *sdktrace.TracerProvider
+	tracer trace.TracerProvider
 
 	// priority queue implementation
 	queue jobsApi.Queue
@@ -140,7 +141,7 @@ func (p *Plugin) Init(cfg Configurer, log Logger, server Server) error {
 	p.queue = pqImpl.NewBinHeap[jobsApi.Job](p.cfg.PipelineSize)
 	p.log = log.NamedLogger(PluginName)
 	p.jobsProcessor = newPipesProc(p.log, &p.consumers, p.shouldConsume, p.cfg.CfgOptions.Parallelism)
-	p.tracer = sdktrace.NewTracerProvider()
+	p.tracer = noop.NewTracerProvider()
 
 	// collector
 	p.metrics = newStatsExporter(p)
@@ -166,8 +167,7 @@ func (p *Plugin) Serve() chan error {
 	}()
 
 	if p.tracer == nil {
-		// noop tracer
-		p.tracer = sdktrace.NewTracerProvider()
+		p.tracer = noop.NewTracerProvider()
 	}
 
 	err := p.eventBus.SubscribeP(p.id, fmt.Sprintf("*.%s", events.EventJOBSDriverCommand), p.eventsCh)
@@ -330,7 +330,9 @@ func (p *Plugin) Collects() []*dep.In {
 			p.jobConstructors[consumer.Name()] = consumer
 		}, (*jobsApi.Constructor)(nil)),
 		dep.Fits(func(pp any) {
-			p.tracer = pp.(Tracer).Tracer()
+			if tp := pp.(Tracer).Tracer(); tp != nil {
+				p.tracer = tp
+			}
 		}, (*Tracer)(nil)),
 	}
 }

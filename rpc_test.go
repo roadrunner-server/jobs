@@ -557,3 +557,59 @@ func TestRPCStat(t *testing.T) {
 	drv.stateErr = errors.New("broker unreachable")
 	require.Error(t, r.Stat(&jobsProto.Empty{}, out))
 }
+
+func TestRPCPushNoopTracerContext(t *testing.T) {
+	const (
+		traceID = "4bf92f3577b34da6a3ce929d0e0e4736"
+		spanID  = "00f067aa0ba902b7"
+	)
+
+	tests := []struct {
+		name       string
+		headers    map[string]*jobsProto.HeaderValue
+		wantValid  bool
+		wantRemote bool
+	}{
+		{
+			name: "preserves remote SpanContext from lowercase traceparent",
+			headers: map[string]*jobsProto.HeaderValue{
+				"traceparent": headerValue("00-" + traceID + "-" + spanID + "-01"),
+			},
+			wantValid:  true,
+			wantRemote: true,
+		},
+		{
+			name:      "passes invalid SpanContext when no trace header is sent",
+			wantValid: false,
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			r, drv := newTestRPC(t, &Config{})
+			declareRPCPipeline(t, r, "test-1-memory")
+
+			req := &jobsProto.PushRequest{Job: &jobsProto.Job{
+				Job:     "some/php/namespace",
+				Id:      "id-1",
+				Headers: tc.headers,
+				Options: &jobsProto.Options{
+					Priority: 1,
+					Pipeline: "test-1-memory",
+				},
+			}}
+			require.NoError(t, r.Push(req, &jobsProto.Empty{}))
+
+			ctxs := drv.PushCtxs()
+			require.Len(t, ctxs, 1)
+
+			sc := trace.SpanContextFromContext(ctxs[0])
+			require.Equal(t, tc.wantValid, sc.IsValid())
+			require.Equal(t, tc.wantRemote, sc.IsRemote())
+			if tc.wantValid {
+				require.Equal(t, traceID, sc.TraceID().String())
+				require.Equal(t, spanID, sc.SpanID().String())
+			}
+		})
+	}
+}
