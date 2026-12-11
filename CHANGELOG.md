@@ -1,21 +1,13 @@
 # Changelog
 
-## [6.2.0](https://github.com/roadrunner-server/jobs/compare/v6.1.2...v6.2.0) (2026-12-10)
+## 6.2.0 (2026-12-11)
 
+### 🎯 Core
 
-### Features
-
-* **status:** check optional driver health in jobs status ([#172](https://github.com/roadrunner-server/jobs/issues/172)) ([e7d0a76](https://github.com/roadrunner-server/jobs/commit/e7d0a76af6583fecf04c11271863d22de80c174f))
-
-
-### Bug Fixes
-
-* **otel:** propagate trace headers case-insensitively and use noop fallback ([#175](https://github.com/roadrunner-server/jobs/issues/175)) ([5b7c636](https://github.com/roadrunner-server/jobs/commit/5b7c6364a7349258a2df492e76d93dbc5b9fad48))
-
-
-### Reverts
-
-* **status:** require ready worker in Ready check ([#174](https://github.com/roadrunner-server/jobs/issues/174)) ([853cf4e](https://github.com/roadrunner-server/jobs/commit/853cf4e8daf62443edeb3eec8fe4af186ce05ea3))
+- ✨ **Driver health checks**: Check active queue drivers implementing optional `Status() (*status.Status, error)` during `/health` and `/ready` probes, returning `503` with joined driver errors when a driver reports unhealthy. See [PR #172](https://github.com/roadrunner-server/jobs/pull/172).
+- 🐛 **Idle-worker readiness**: Restore `Ready()` to require at least one idle worker (`fsm.StateReady`) while preserving `IsActive()` in `Status()`, nil-pool guards, and driver health checks. See [PR #174](https://github.com/roadrunner-server/jobs/pull/174).
+- 🐛 **OpenTelemetry trace headers**: Propagate job trace headers case-insensitively with lowercase W3C and Jaeger keys on inject, and replace the SDK tracer fallback with `noop.NewTracerProvider()`. See [PR #175](https://github.com/roadrunner-server/jobs/pull/175) and [roadrunner#2491](https://github.com/roadrunner-server/roadrunner/issues/2491).
+- 📦 **Dependencies**: Update `github.com/roadrunner-server/goridge/v4` to `v4.0.2`, OpenTelemetry packages (`otel`, `otel/sdk`, `otel/trace`, `jaeger`) to `v1.48.0`, test dependencies, and the Go toolchain in `go.mod`, `tests/go.mod`, and `go.work` to `go1.27.5`.
 
 ## 6.1.2 (2026-12-01)
 
