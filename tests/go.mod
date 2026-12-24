@@ -7,24 +7,24 @@ toolchain go1.27.5
 require (
 	github.com/google/uuid v1.6.0
 	github.com/roadrunner-server/amqp/v6 v6.1.0
-	github.com/roadrunner-server/api-go/v6 v6.1.0
+	github.com/roadrunner-server/api-go/v6 v6.1.1
 	github.com/roadrunner-server/api-plugins/v6 v6.0.0
 	github.com/roadrunner-server/beanstalk/v6 v6.0.2
-	github.com/roadrunner-server/config/v6 v6.0.1
+	github.com/roadrunner-server/config/v6 v6.0.2
 	github.com/roadrunner-server/endure/v2 v2.7.2
 	github.com/roadrunner-server/goridge/v4 v4.0.2
-	github.com/roadrunner-server/informer/v6 v6.0.0
+	github.com/roadrunner-server/informer/v6 v6.0.1
 	github.com/roadrunner-server/jobs/v6 v6.2.0
-	github.com/roadrunner-server/kafka/v6 v6.2.0
+	github.com/roadrunner-server/kafka/v6 v6.2.2
 	github.com/roadrunner-server/logger/v6 v6.0.1
-	github.com/roadrunner-server/memory/v6 v6.0.2
+	github.com/roadrunner-server/memory/v6 v6.0.3
 	github.com/roadrunner-server/metrics/v6 v6.2.0
-	github.com/roadrunner-server/nats/v6 v6.0.3
+	github.com/roadrunner-server/nats/v6 v6.0.4
 	github.com/roadrunner-server/pool/v2 v2.1.0
 	github.com/roadrunner-server/resetter/v6 v6.0.0
 	github.com/roadrunner-server/rpc/v6 v6.1.0
-	github.com/roadrunner-server/server/v6 v6.2.0
-	github.com/roadrunner-server/sqs/v6 v6.0.3
+	github.com/roadrunner-server/server/v6 v6.2.1
+	github.com/roadrunner-server/sqs/v6 v6.0.4
 	github.com/stretchr/testify v1.12.1
 )
 
@@ -45,7 +45,7 @@ require (
 	github.com/aws/aws-sdk-go-v2/service/sso v1.41.3 // indirect
 	github.com/aws/aws-sdk-go-v2/service/ssooidc v1.46.3 // indirect
 	github.com/aws/aws-sdk-go-v2/service/sts v1.57.3 // indirect
-	github.com/aws/smithy-go v1.32.0 // indirect
+	github.com/aws/smithy-go v1.32.1 // indirect
 	github.com/beanstalkd/go-beanstalk v0.2.0 // indirect
 	github.com/beorn7/perks v1.0.1 // indirect
 	github.com/cenkalti/backoff/v4 v4.3.0 // indirect
@@ -69,7 +69,7 @@ require (
 	github.com/pierrec/lz4/v4 v4.2.0 // indirect
 	github.com/prometheus/client_golang v1.25.0 // indirect
 	github.com/prometheus/client_model v0.6.3 // indirect
-	github.com/prometheus/common v0.74.0 // indirect
+	github.com/prometheus/common v0.75.0 // indirect
 	github.com/prometheus/procfs v0.23.0 // indirect
 	github.com/rabbitmq/amqp091-go v1.17.0 // indirect
 	github.com/roadrunner-server/errors v1.6.0 // indirect
