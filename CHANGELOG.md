@@ -1,11 +1,10 @@
 # Changelog
 
-## [6.2.1](https://github.com/roadrunner-server/jobs/compare/v6.2.0...v6.2.1) (2026-12-29)
+## 6.2.1 (2026-12-29)
 
+### 🎯 Core
 
-### Miscellaneous Chores
-
-* **release:** prepare v6.2.1 release ([7153608](https://github.com/roadrunner-server/jobs/commit/71536085d52e3ecaedfc1e61983d65309abf1fb4))
+- 📦 **Dependencies**: Update `github.com/roadrunner-server/events` to `v1.1.1`, `github.com/roadrunner-server/endure/v2` to `v2.7.3`, `github.com/roadrunner-server/pool/v2` to `v2.1.1`, `github.com/roadrunner-server/api-go/v6` to `v6.1.1`, `github.com/prometheus/common` to `v0.75.0`, and `github.com/pandatix/go-abnf` to `v0.6.0`.
 
 ## 6.2.0 (2026-12-11)
 
